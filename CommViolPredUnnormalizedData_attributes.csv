@@ -1,0 +1,148 @@
+position,name,weka_name,role,missing,description
+1,communityname,communityname,non-predictive,0,Community name - not predictive - for information only
+2,state,State,predictive,0,US state (by 2 letter postal abbreviation)
+3,countyCode,countyCode,non-predictive,1221,"numeric code for county - not predictive, and many missing values"
+4,communityCode,communityCode,non-predictive,1224,numeric code for community - not predictive and many missing values
+5,fold,fold,non-predictive,0,"fold number for non-random 10 fold cross validation, potentially useful for debugging, paired tests - not predictive"
+6,population,pop,predictive,0,population for community
+7,householdsize,perHoush,predictive,0,mean people per household
+8,racepctblack,pctBlack,predictive,0,percentage of population that is african american
+9,racePctWhite,pctWhite,predictive,0,percentage of population that is caucasian
+10,racePctAsian,pctAsian,predictive,0,percentage of population that is of asian heritage
+11,racePctHisp,pctHisp,predictive,0,percentage of population that is of hispanic heritage
+12,agePct12t21,pct12-21,predictive,0,percentage of population that is 12-21 in age
+13,agePct12t29,pct12-29,predictive,0,percentage of population that is 12-29 in age
+14,agePct16t24,pct16-24,predictive,0,percentage of population that is 16-24 in age
+15,agePct65up,pct65up,predictive,0,percentage of population that is 65 and over in age
+16,numbUrban,persUrban,predictive,0,number of people living in areas classified as urban
+17,pctUrban,pctUrban,predictive,0,percentage of people living in areas classified as urban
+18,medIncome,medIncome,predictive,0,median household income
+19,pctWWage,pctWwage,predictive,0,percentage of households with wage or salary income in 1989
+20,pctWFarmSelf,pctWfarm,predictive,0,percentage of households with farm or self employment income in 1989
+21,pctWInvInc,pctWdiv,predictive,0,percentage of households with investment / rent income in 1989
+22,pctWSocSec,pctWsocsec,predictive,0,percentage of households with social security income in 1989
+23,pctWPubAsst,pctPubAsst,predictive,0,percentage of households with public assistance income in 1989
+24,pctWRetire,pctRetire,predictive,0,percentage of households with retirement income in 1989
+25,medFamInc,medFamIncome,predictive,0,median family income (differs from household income for non-family households)
+26,perCapInc,perCapInc,predictive,0,per capita income
+27,whitePerCap,whitePerCap,predictive,0,per capita income for caucasians
+28,blackPerCap,blackPerCap,predictive,0,per capita income for african americans
+29,indianPerCap,NAperCap,predictive,0,per capita income for native americans
+30,AsianPerCap,asianPerCap,predictive,0,per capita income for people with asian heritage
+31,OtherPerCap,otherPerCap,predictive,1,per capita income for people with 'other' heritage
+32,HispPerCap,hispPerCap,predictive,0,per capita income for people with hispanic heritage
+33,NumUnderPov,persPoverty,predictive,0,number of people under the poverty level
+34,PctPopUnderPov,pctPoverty,predictive,0,percentage of people under the poverty level
+35,PctLess9thGrade,pctLowEdu,predictive,0,percentage of people 25 and over with less than a 9th grade education
+36,PctNotHSGrad,pctNotHSgrad,predictive,0,percentage of people 25 and over that are not high school graduates
+37,PctBSorMore,pctCollGrad,predictive,0,percentage of people 25 and over with a bachelors degree or higher education
+38,PctUnemployed,pctUnemploy,predictive,0,"percentage of people 16 and over, in the labor force, and unemployed"
+39,PctEmploy,pctEmploy,predictive,0,percentage of people 16 and over who are employed
+40,PctEmplManu,pctEmployMfg,predictive,0,percentage of people 16 and over who are employed in manufacturing
+41,PctEmplProfServ,pctEmployProfServ,predictive,0,percentage of people 16 and over who are employed in professional services
+42,PctOccupManu,pctOccupManu,predictive,0,percentage of people 16 and over who are employed in manufacturing (no longer sure of difference from PctEmplManu - may include unemployed manufacturing workers)
+43,PctOccupMgmtProf,pctOccupMgmt,predictive,0,percentage of people 16 and over who are employed in management or professional occupations
+44,MalePctDivorce,pctMaleDivorc,predictive,0,percentage of males who are divorced
+45,MalePctNevMarr,pctMaleNevMar,predictive,0,percentage of males who have never married
+46,FemalePctDiv,pctFemDivorc,predictive,0,percentage of females who are divorced
+47,TotalPctDiv,pctAllDivorc,predictive,0,percentage of population who are divorced
+48,PersPerFam,persPerFam,predictive,0,mean number of people per family
+49,PctFam2Par,pct2Par,predictive,0,percentage of families (with kids) that are headed by two parents
+50,PctKids2Par,pctKids2Par,predictive,0,percentage of kids in family housing with two parents
+51,PctYoungKids2Par,pctKids-4w2Par,predictive,0,percent of kids 4 and under in two parent households
+52,PctTeen2Par,pct12-17w2Par,predictive,0,percent of kids age 12-17 in two parent households
+53,PctWorkMomYoungKids,pctWorkMom-6,predictive,0,percentage of moms of kids 6 and under in labor force
+54,PctWorkMom,pctWorkMom-18,predictive,0,percentage of moms of kids under 18 in labor force
+55,NumKidsBornNeverMar,kidsBornNevrMarr,predictive,0,number of kids born to never married
+56,PctKidsBornNeverMar,pctKidsBornNevrMarr,predictive,0,percentage of kids born to never married
+57,NumImmig,numForeignBorn,predictive,0,total number of people known to be foreign born
+58,PctImmigRecent,pctFgnImmig-3,predictive,0,percentage of immigrants who immigated within last 3 years
+59,PctImmigRec5,pctFgnImmig-5,predictive,0,percentage of immigrants who immigated within last 5 years
+60,PctImmigRec8,pctFgnImmig-8,predictive,0,percentage of immigrants who immigated within last 8 years
+61,PctImmigRec10,pctFgnImmig-10,predictive,0,percentage of immigrants who immigated within last 10 years
+62,PctRecentImmig,pctImmig-3,predictive,0,percent of population who have immigrated within the last 3 years
+63,PctRecImmig5,pctImmig-5,predictive,0,percent of population who have immigrated within the last 5 years
+64,PctRecImmig8,pctImmig-8,predictive,0,percent of population who have immigrated within the last 8 years
+65,PctRecImmig10,pctImmig-10,predictive,0,percent of population who have immigrated within the last 10 years
+66,PctSpeakEnglOnly,pctSpeakOnlyEng,predictive,0,percent of people who speak only English
+67,PctNotSpeakEnglWell,pctNotSpeakEng,predictive,0,percent of people who do not speak English well
+68,PctLargHouseFam,pctLargHousFam,predictive,0,percent of family households that are large (6 or more)
+69,PctLargHouseOccup,pctLargHous,predictive,0,percent of all occupied households that are large (6 or more people)
+70,PersPerOccupHous,persPerOccupHous,predictive,0,mean persons per household
+71,PersPerOwnOccHous,persPerOwnOccup,predictive,0,mean persons per owner occupied household
+72,PersPerRentOccHous,persPerRenterOccup,predictive,0,mean persons per rental household
+73,PctPersOwnOccup,pctPersOwnOccup,predictive,0,percent of people in owner occupied households
+74,PctPersDenseHous,pctPopDenseHous,predictive,0,percent of persons in dense housing (more than 1 person per room)
+75,PctHousLess3BR,pctSmallHousUnits,predictive,0,percent of housing units with less than 3 bedrooms
+76,MedNumBR,medNumBedrm,predictive,0,median number of bedrooms
+77,HousVacant,houseVacant,predictive,0,number of vacant households
+78,PctHousOccup,pctHousOccup,predictive,0,percent of housing occupied
+79,PctHousOwnOcc,pctHousOwnerOccup,predictive,0,percent of households owner occupied
+80,PctVacantBoarded,pctVacantBoarded,predictive,0,percent of vacant housing that is boarded up
+81,PctVacMore6Mos,pctVacant6up,predictive,0,percent of vacant housing that has been vacant more than 6 months
+82,MedYrHousBuilt,medYrHousBuilt,predictive,0,median year housing units built
+83,PctHousNoPhone,pctHousWOphone,predictive,0,"percent of occupied housing units without phone (in 1990, this was rare!)"
+84,PctWOFullPlumb,pctHousWOplumb,predictive,0,percent of housing without complete plumbing facilities
+85,OwnOccLowQuart,ownHousLowQ,predictive,0,owner occupied housing - lower quartile value
+86,OwnOccMedVal,ownHousMed,predictive,0,owner occupied housing - median value
+87,OwnOccHiQuart,ownHousUperQ,predictive,0,owner occupied housing - upper quartile value
+88,OwnOccQrange,ownHousQrange,predictive,0,owner occupied housing - difference between upper quartile and lower quartile values
+89,RentLowQ,rentLowQ,predictive,0,rental housing - lower quartile rent
+90,RentMedian,rentMed,predictive,0,rental housing - median rent (Census variable H32B from file STF1A)
+91,RentHighQ,rentUpperQ,predictive,0,rental housing - upper quartile rent
+92,RentQrange,rentQrange,predictive,0,rental housing - difference between upper quartile and lower quartile rent
+93,MedRent,medGrossRent,predictive,0,median gross rent (Census variable H43A from file STF3A - includes utilities)
+94,MedRentPctHousInc,medRentpctHousInc,predictive,0,median gross rent as a percentage of household income
+95,MedOwnCostPctInc,medOwnCostpct,predictive,0,median owners cost as a percentage of household income - for owners with a mortgage
+96,MedOwnCostPctIncNoMtg,medOwnCostPctWO,predictive,0,median owners cost as a percentage of household income - for owners without a mortgage
+97,NumInShelters,persEmergShelt,predictive,0,number of people in homeless shelters
+98,NumStreet,persHomeless,predictive,0,number of homeless people counted in the street
+99,PctForeignBorn,pctForeignBorn,predictive,0,percent of people foreign born
+100,PctBornSameState,pctBornStateResid,predictive,0,percent of people born in the same state as currently living
+101,PctSameHouse85,pctSameHouse-5,predictive,0,percent of people living in the same house as in 1985 (5 years before)
+102,PctSameCity85,pctSameCounty-5,predictive,0,percent of people living in the same city as in 1985 (5 years before)
+103,PctSameState85,pctSameState-5,predictive,0,percent of people living in the same state as in 1985 (5 years before)
+104,LemasSwornFT,numPolice,predictive,1872,number of sworn full time police officers
+105,LemasSwFTPerPop,policePerPop,predictive,1872,sworn full time police officers per 100K population
+106,LemasSwFTFieldOps,policeField,predictive,1872,number of sworn full time police officers in field operations (on the street as opposed to administrative etc)
+107,LemasSwFTFieldPerPop,policeFieldPerPop,predictive,1872,sworn full time police officers in field operations (on the street as opposed to administrative etc) per 100K population
+108,LemasTotalReq,policeCalls,predictive,1872,total requests for police
+109,LemasTotReqPerPop,policCallPerPop,predictive,1872,total requests for police per 100K popuation
+110,PolicReqPerOffic,policCallPerOffic,predictive,1872,total requests for police per police officer
+111,PolicPerPop,policePerPop2,predictive,1872,police officers per 100K population
+112,RacialMatchCommPol,racialMatch,predictive,1872,a measure of the racial match between the community and the police force. High values indicate proportions in community and police force are similar
+113,PctPolicWhite,pctPolicWhite,predictive,1872,percent of police that are caucasian
+114,PctPolicBlack,pctPolicBlack,predictive,1872,percent of police that are african american
+115,PctPolicHisp,pctPolicHisp,predictive,1872,percent of police that are hispanic
+116,PctPolicAsian,pctPolicAsian,predictive,1872,percent of police that are asian
+117,PctPolicMinor,pctPolicMinority,predictive,1872,percent of police that are minority of any kind
+118,OfficAssgnDrugUnits,officDrugUnits,predictive,1872,number of officers assigned to special drug units
+119,NumKindsDrugsSeiz,numDiffDrugsSeiz,predictive,1872,number of different kinds of drugs seized
+120,PolicAveOTWorked,policAveOT,predictive,1872,police average overtime worked
+121,LandArea,landArea,predictive,0,land area in square miles
+122,PopDens,popDensity,predictive,0,population density in persons per square mile
+123,PctUsePubTrans,pctUsePubTrans,predictive,0,percent of people using public transit for commuting
+124,PolicCars,policCarsAvail,predictive,1872,number of police cars
+125,PolicOperBudg,policOperBudget,predictive,1872,police operating budget
+126,LemasPctPolicOnPatr,pctPolicPatrol,predictive,1872,percent of sworn full time police officers on patrol
+127,LemasGangUnitDeploy,gangUnit,predictive,1872,"gang unit deployed (really nominal: 0 means NO, 10 means YES, 5 means Part Time)"
+128,LemasPctOfficDrugUn,pctOfficDrugUnit,predictive,0,percent of officers assigned to drug units
+129,PolicBudgPerPop,policBudgetPerPop,predictive,1872,police operating budget per population
+130,murders,murders,potential goal,0,number of murders in 1995
+131,murdPerPop,murdPerPop,potential goal,0,number of murders per 100K population
+132,rapes,rapes,potential goal,208,number of rapes in 1995
+133,rapesPerPop,rapesPerPop,potential goal,208,number of rapes per 100K population
+134,robberies,robberies,potential goal,1,number of robberies in 1995
+135,robbbPerPop,robbbPerPop,potential goal,1,number of robberies per 100K population
+136,assaults,assaults,potential goal,13,number of assaults in 1995
+137,assaultPerPop,assaultPerPop,potential goal,13,number of assaults per 100K population
+138,burglaries,burglaries,potential goal,3,number of burglaries in 1995
+139,burglPerPop,burglPerPop,potential goal,3,number of burglaries per 100K population
+140,larcenies,larcenies,potential goal,3,number of larcenies in 1995
+141,larcPerPop,larcPerPop,potential goal,3,number of larcenies per 100K population
+142,autoTheft,autoTheft,potential goal,3,number of auto thefts in 1995
+143,autoTheftPerPop,autoTheftPerPop,potential goal,3,number of auto thefts per 100K population
+144,arsons,arsons,potential goal,91,number of arsons in 1995
+145,arsonsPerPop,arsonsPerPop,potential goal,91,number of arsons per 100K population
+146,ViolentCrimesPerPop,violentPerPop,goal,221,total number of violent crimes per 100K popuation
+147,nonViolPerPop,nonViolPerPop,potential goal,97,total number of non-violent crimes per 100K popuation
