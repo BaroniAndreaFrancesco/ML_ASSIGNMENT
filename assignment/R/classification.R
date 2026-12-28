@@ -119,22 +119,17 @@ print(rbind(AllBuggy = metrics(c(TP = AP, FP = AN, FN = 0, TN = 0)),
             Random = metrics(c(TP = rho * AP, FP = rho * AN,
                                FN = (1 - rho) * AP, TN = (1 - rho) * AN))))
 
-pairs <- list(c("Random Forest", "Tree"), c("SVM", "Tree"), c("Random Forest", "SVM"))
-tests <- do.call(rbind, lapply(c("Precision", "Recall", "F1", "AUC", "phi"), function(metric)
-  do.call(rbind, lapply(pairs, function(p) {
-    z <- result$byFold
-    d <- z[z$model == p[1], metric] - z[z$model == p[2], metric]
-    data.frame(metric, A = p[1], B = p[2], t(correctedTest(d[is.finite(d)], K)))
-  }))))
-print(tests, digits = 3)
-write.csv(tests, "assignment/results/classification_tests.csv", row.names = FALSE)
-# Is F1 better than the one obtained by estimating all the classes buggy?
-allBuggy <- aggregate(actual ~ k + r, cv[cv$model == "Tree", ],
-                      function(a) 2 * sum(a == "buggy") / (length(a) + sum(a == "buggy")))
-for (m in names(learners)) {
-  z <- merge(result$byFold[result$byFold$model == m, ], allBuggy)
-  cat(m, "- all buggy, F1:", signif(correctedTest(z$F1 - z$actual, K), 3), "\n")
-}
+# In how many of the 10 repetitions is A better than B?
+pairs <- list(c("Random Forest", "Tree"), c("Random Forest", "SVM"), c("SVM", "Tree"))
+wins <- function(z, p, metric) sum(z[z$model == p[1], metric] > z[z$model == p[2], metric])
+for (p in pairs)
+  cat(p[1], "better than", p[2], ":", paste(c("Precision", "Recall", "F1", "AUC", "phi"),
+      sapply(c("Precision", "Recall", "F1", "AUC", "phi"), wins, z = result$byRepeat, p = p)),
+      "\n")
+cat("F1 above the all buggy classifier:", sapply(names(learners), function(m)
+  sum(result$byRepeat$F1[result$byRepeat$model == m] > 2 * AP / (n + AP))), "\n")
+# Smallest and largest AUC over the repetitions
+print(aggregate(AUC ~ model, result$byRepeat, range))
 
 for (m in names(learners)) {
   z <- unique(cv[cv$model == m, c("k", "r", "setting")])
@@ -162,10 +157,12 @@ finalTree <- rpart(y ~ ., data.frame(X, y = y), method = "class",
 print(finalTree)
 cat("Leaves:", sum(finalTree$frame$var == "<leaf>"), "\n")
 finalForest <- randomForest(X, y, mtry = best(tuned$`Random Forest`)$mtry,
-                            ntree = 2000, importance = TRUE)
+                            ntree = 2000)
 print(finalForest)
-importanceRF <- sort(importance(finalForest, type = 1, scale = FALSE)[, 1], decreasing = TRUE)
-print(round(100 * importanceRF, 2))
+# Total reduction of Gini's impurity obtained with each metric, as a percentage
+importanceRF <- sort(importance(finalForest)[, "MeanDecreaseGini"], decreasing = TRUE)
+importanceRF <- 100 * importanceRF / sum(importanceRF)
+print(round(importanceRF, 1))
 g <- best(tuned$SVM)
 finalSVM <- svm(X, y, kernel = as.character(g$kernel), cost = g$cost, gamma = g$gamma)
 print(summary(finalSVM))
@@ -176,7 +173,7 @@ cat("Training F1: tree", metrics(confusion(y, predict(finalTree, X, type = "clas
 ## 7. Figures ------------------------------------------------------------------
 openFigure("cls_target", mfrow = c(1, 3), height = 2.8)
 barplot(table(factor(pmin(lucene$bug, 8), 0:8, c(0:7, "8+"))), col = blue, border = NA,
-        xlab = "Number of bugs", ylab = "Java classes", main = "Bug count")
+        ylim = c(0, 140), xlab = "Number of bugs", ylab = "Java classes", main = "Bug count")
 for (v in c("rfc", "loc"))
   boxplot(X[[v]] + 1 ~ y, log = "y", col = c("#c3c2b7", blue), xlab = "", boxwex = 0.5,
           ylab = paste(v, "+ 1 (log scale)"), main = v, outpch = 16, outcex = 0.5)
@@ -203,7 +200,9 @@ rocCurve <- function(actual, score) {
   t <- c(Inf, sort(unique(score), decreasing = TRUE))
   fpr <- sapply(t, function(s) mean(score[actual == "clean"] >= s))
   tpr <- sapply(t, function(s) mean(score[actual == "buggy"] >= s))
-  approx(fpr, tpr, x, ties = max)$y
+  # the tiny shift keeps the order of the points on the vertical segments, so that
+  # each curve goes through all its points and its area is the AUC
+  approx(fpr - 1e-9 * rev(seq_along(fpr)), tpr, x, rule = 2)$y
 }
 openFigure("cls_roc", width = 4.6, height = 4.4)
 plot(0:1, 0:1, type = "l", lty = 2, col = grey, xlab = "False positive rate, FP/AN",
@@ -212,7 +211,10 @@ colours <- c(Tree = orange, "Random Forest" = blue, SVM = aqua)
 for (m in names(colours)) {
   z <- cv[cv$model == m, ]
   curves <- sapply(split(z, list(z$k, z$r)), function(f) rocCurve(f$actual, f$score))
-  lines(x, rowMeans(curves), col = colours[m], lwd = 2, lty = match(m, names(colours)))
+  average <- rowMeans(curves)
+  lines(x, average, col = colours[m], lwd = 2, lty = match(m, names(colours)))
+  cat("Area under the average ROC curve,", m, ":",
+      round(sum(diff(x) * (average[-1] + average[-101]) / 2), 3), "\n")
 }
 legend("bottomright", sprintf("%s (AUC %.2f)", names(colours), result$mean[names(colours), "AUC"]),
        col = colours, lwd = 2, lty = 1:3, bty = "n", cex = 0.9)
@@ -226,19 +228,20 @@ invisible(dev.off())
 
 openFigure("cls_importance", width = 5.5, height = 3.8)
 par(mar = c(4, 5, 1, 1))
-barplot(rev(100 * importanceRF), horiz = TRUE, col = blue, border = NA, cex.names = 0.8,
-        xlab = "Mean decrease in accuracy (percentage points)")
+barplot(rev(importanceRF), xlim = c(0, 10), horiz = TRUE, col = blue, border = NA, cex.names = 0.8,
+        xlab = "Reduction of Gini's impurity (% of the total)")
 invisible(dev.off())
 
 openFigure("cls_svm", width = 5.2, height = 3.4)
 z <- tuned$SVM[tuned$SVM$kernel == "radial", ]
 gammas <- sort(unique(z$gamma)); shades <- c("#9dc8f7", "#6aabf1", "#338ced", "#1b64be", "#0e3d7e")
-plot(NA, xlim = range(log2(tuned$SVM$cost)), ylim = range(tuned$SVM$AUC), ylab = "Cross-validation AUC",
+plot(NA, xlim = range(log2(tuned$SVM$cost)), ylim = c(0.7, 0.79), ylab = "Cross-validation AUC",
      xlab = expression(log[2](cost)))
 for (i in seq_along(gammas)) with(z[z$gamma == gammas[i], ],
   lines(log2(cost), AUC, type = "o", pch = 16, lwd = 2, col = shades[i]))
 with(tuned$SVM[tuned$SVM$kernel == "linear", ],
      lines(log2(cost), AUC, type = "o", pch = 17, lwd = 2, lty = 2, col = orange))
-legend("bottomleft", c(paste0("radial, gamma = 2^", log2(gammas)), "linear"), lwd = 2, cex = 0.7,
+legend("bottomleft", as.expression(c(lapply(log2(gammas), function(e)
+         bquote("radial, " * gamma == 2^.(e))), "linear")), lwd = 2, cex = 0.75,
        col = c(shades, orange), pch = c(rep(16, 5), 17), lty = c(rep(1, 5), 2), bty = "n", ncol = 2)
 invisible(dev.off())

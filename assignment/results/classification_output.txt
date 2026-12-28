@@ -11,25 +11,14 @@ SVM               0.008  0.010 0.006 0.008 0.015 1.969 2.066 1.969 2.066
          Precision    Recall        F1         phi
 AllBuggy 0.5970588 1.0000000 0.7476980         NaN
 Random   0.5970588 0.5970588 0.5970588 3.27027e-17
-      metric             A    B difference       t        p
-1  Precision Random Forest Tree    0.02718  1.0783 0.283537
-2  Precision           SVM Tree    0.02827  1.0203 0.310076
-3  Precision Random Forest  SVM   -0.00109 -0.0573 0.954390
-4     Recall Random Forest Tree    0.08617  2.3477 0.020877
-5     Recall           SVM Tree   -0.01748 -0.4441 0.657928
-6     Recall Random Forest  SVM    0.10364  3.5533 0.000585
-7         F1 Random Forest Tree    0.05676  2.2691 0.025430
-8         F1           SVM Tree    0.00612  0.2225 0.824350
-9         F1 Random Forest  SVM    0.05064  2.4822 0.014742
-10       AUC Random Forest Tree    0.10020  3.2631 0.001513
-11       AUC           SVM Tree    0.05665  1.6190 0.108634
-12       AUC Random Forest  SVM    0.04356  2.1816 0.031503
-13       phi Random Forest Tree    0.11236  1.8623 0.065529
-14       phi           SVM Tree    0.04448  0.7040 0.483077
-15       phi Random Forest  SVM    0.06788  1.3972 0.165480
-Tree - all buggy, F1: -0.0219 -0.85 0.397 
-Random Forest - all buggy, F1: 0.0348 1.58 0.117 
-SVM - all buggy, F1: -0.0158 -0.683 0.496 
+Random Forest better than Tree : Precision 8 Recall 10 F1 10 AUC 10 phi 10 
+Random Forest better than SVM : Precision 4 Recall 10 F1 10 AUC 10 phi 10 
+SVM better than Tree : Precision 8 Recall 3 F1 7 AUC 10 phi 8 
+F1 above the all buggy classifier: 1 10 0 
+          model     AUC.1     AUC.2
+1 Random Forest 0.7854625 0.8151007
+2           SVM 0.7494414 0.7746703
+3          Tree 0.6578434 0.7435485
 Tree :
 
 0.001 / 10  0.001 / 5  0.02 / 10   0.02 / 5   0.01 / 5 0.001 / 20 
@@ -107,20 +96,20 @@ node), split, n, loss, yval, (yprob)
 Leaves: 19 
 
 Call:
- randomForest(x = X, y = y, ntree = 2000, mtry = best(tuned$`Random Forest`)$mtry,      importance = TRUE) 
+ randomForest(x = X, y = y, ntree = 2000, mtry = best(tuned$`Random Forest`)$mtry) 
                Type of random forest: classification
                      Number of trees: 2000
 No. of variables tried at each split: 4
 
-        OOB estimate of  error rate: 26.76%
+        OOB estimate of  error rate: 26.47%
 Confusion matrix:
       clean buggy class.error
-clean    83    54   0.3941606
-buggy    37   166   0.1822660
-   cbo    rfc    npm     ce    loc    wmc    cam    dit   lcom     ca avg_cc 
-  3.00   2.57   2.24   2.13   1.35   1.19   1.10   1.03   0.91   0.90   0.85 
-    ic    dam    amc  lcom3    cbm    mfa max_cc    noc    moa 
-  0.80   0.79   0.78   0.77   0.67   0.60   0.45   0.41   0.14 
+clean    82    55   0.4014599
+buggy    35   168   0.1724138
+   cbo    rfc    loc    npm     ce    amc    cam avg_cc    wmc     ca  lcom3 
+   9.4    8.5    7.4    7.2    6.6    6.5    6.3    5.8    5.5    5.3    4.8 
+  lcom    mfa    dam max_cc    dit    moa    cbm    noc     ic 
+   4.6    3.8    3.5    3.0    2.9    2.4    2.3    2.0    1.9 
 
 Call:
 svm.default(x = X, y = y, kernel = as.character(g$kernel), gamma = g$gamma, 
@@ -145,3 +134,6 @@ Levels:
 
 
 Training F1: tree 0.8894118 forest 1 SVM 0.8636364 
+Area under the average ROC curve, Tree : 0.699 
+Area under the average ROC curve, Random Forest : 0.799 
+Area under the average ROC curve, SVM : 0.755 
