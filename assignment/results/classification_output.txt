@@ -1,0 +1,147 @@
+randomForest 4.7-1.1
+Type rfNews() to see new features/changes/bug fixes.
+              Precision Recall    F1   AUC   phi    TP   FP   FN   TN
+Tree              0.724  0.733 0.728 0.699 0.320 148.7 56.7 54.3 80.3
+Random Forest     0.752  0.819 0.784 0.799 0.431 166.2 54.8 36.8 82.2
+SVM               0.754  0.715 0.734 0.756 0.365 145.1 47.4 57.9 89.6
+              Precision Recall    F1   AUC   phi    TP    FP    FN    TN
+Tree              0.021  0.029 0.018 0.030 0.044 5.926 6.290 5.926 6.290
+Random Forest     0.008  0.014 0.011 0.009 0.026 2.781 1.619 2.781 1.619
+SVM               0.008  0.010 0.006 0.008 0.015 1.969 2.066 1.969 2.066
+         Precision    Recall        F1         phi
+AllBuggy 0.5970588 1.0000000 0.7476980         NaN
+Random   0.5970588 0.5970588 0.5970588 3.27027e-17
+      metric             A    B difference       t        p
+1  Precision Random Forest Tree    0.02718  1.0783 0.283537
+2  Precision           SVM Tree    0.02827  1.0203 0.310076
+3  Precision Random Forest  SVM   -0.00109 -0.0573 0.954390
+4     Recall Random Forest Tree    0.08617  2.3477 0.020877
+5     Recall           SVM Tree   -0.01748 -0.4441 0.657928
+6     Recall Random Forest  SVM    0.10364  3.5533 0.000585
+7         F1 Random Forest Tree    0.05676  2.2691 0.025430
+8         F1           SVM Tree    0.00612  0.2225 0.824350
+9         F1 Random Forest  SVM    0.05064  2.4822 0.014742
+10       AUC Random Forest Tree    0.10020  3.2631 0.001513
+11       AUC           SVM Tree    0.05665  1.6190 0.108634
+12       AUC Random Forest  SVM    0.04356  2.1816 0.031503
+13       phi Random Forest Tree    0.11236  1.8623 0.065529
+14       phi           SVM Tree    0.04448  0.7040 0.483077
+15       phi Random Forest  SVM    0.06788  1.3972 0.165480
+Tree - all buggy, F1: -0.0219 -0.85 0.397 
+Random Forest - all buggy, F1: 0.0348 1.58 0.117 
+SVM - all buggy, F1: -0.0158 -0.683 0.496 
+Tree :
+
+0.001 / 10  0.001 / 5  0.02 / 10   0.02 / 5   0.01 / 5 0.001 / 20 
+        34         25          8          8          6          5 
+Random Forest :
+
+ 2  4  7 10 
+59 23 11  7 
+SVM :
+
+ radial / 128 / 0.0078125   radial / 32 / 0.0078125      radial / 8 / 0.03125 
+                       28                        12                        11 
+       linear / 0.125 / 1 radial / 32 / 0.001953125      radial / 2 / 0.03125 
+                       10                         8                         7 
+Tree threshold = rho: 0.729 0.701 0.715 0.313 
+Random Forest threshold = rho: 0.792 0.69 0.737 0.413 
+              Precision Recall    F1   AUC   phi    TP   FP   FN   TN
+Tree              0.724  0.733 0.728 0.698 0.319 148.7 56.8 54.3 80.2
+Random Forest     0.751  0.826 0.786 0.799 0.433 167.6 55.7 35.4 81.3
+SVM               0.740  0.768 0.754 0.768 0.373 156.0 54.8 47.0 82.2
+$Tree
+     cp minbucket       AUC
+2 0.005         5 0.7086905
+
+$`Random Forest`
+  mtry       AUC
+2    4 0.7937088
+
+$SVM
+   kernel cost     gamma       AUC
+18 radial  128 0.0078125 0.7868132
+
+n= 340 
+
+node), split, n, loss, yval, (yprob)
+      * denotes terminal node
+
+  1) root 340 137 buggy (0.40294118 0.59705882)  
+    2) cbo< 5.5 131  52 clean (0.60305344 0.39694656)  
+      4) rfc< 15.5 80  21 clean (0.73750000 0.26250000)  
+        8) rfc< 7.5 37   5 clean (0.86486486 0.13513514) *
+        9) rfc>=7.5 43  16 clean (0.62790698 0.37209302)  
+         18) loc>=56.5 25   4 clean (0.84000000 0.16000000) *
+         19) loc< 56.5 18   6 buggy (0.33333333 0.66666667)  
+           38) avg_cc>=0.8452 5   1 clean (0.80000000 0.20000000) *
+           39) avg_cc< 0.8452 13   2 buggy (0.15384615 0.84615385) *
+      5) rfc>=15.5 51  20 buggy (0.39215686 0.60784314)  
+       10) dit< 2.5 36  18 clean (0.50000000 0.50000000)  
+         20) rfc>=18.5 23   8 clean (0.65217391 0.34782609)  
+           40) rfc< 23 7   0 clean (1.00000000 0.00000000) *
+           41) rfc>=23 16   8 clean (0.50000000 0.50000000)  
+             82) npm>=8.5 7   1 clean (0.85714286 0.14285714) *
+             83) npm< 8.5 9   2 buggy (0.22222222 0.77777778) *
+         21) rfc< 18.5 13   3 buggy (0.23076923 0.76923077) *
+       11) dit>=2.5 15   2 buggy (0.13333333 0.86666667) *
+    3) cbo>=5.5 209  58 buggy (0.27751196 0.72248804)  
+      6) loc< 16.5 35  13 clean (0.62857143 0.37142857)  
+       12) npm< 0.5 13   0 clean (1.00000000 0.00000000) *
+       13) npm>=0.5 22   9 buggy (0.40909091 0.59090909) *
+      7) loc>=16.5 174  36 buggy (0.20689655 0.79310345)  
+       14) npm< 6.5 90  28 buggy (0.31111111 0.68888889)  
+         28) cbo< 14.5 67  27 buggy (0.40298507 0.59701493)  
+           56) dit< 2.5 54  27 clean (0.50000000 0.50000000)  
+            112) ca< 3.5 36  13 clean (0.63888889 0.36111111)  
+              224) loc< 591.5 31   9 clean (0.70967742 0.29032258)  
+                448) amc>=23.78788 15   1 clean (0.93333333 0.06666667) *
+                449) amc< 23.78788 16   8 clean (0.50000000 0.50000000)  
+                  898) avg_cc< 1.08335 9   2 clean (0.77777778 0.22222222) *
+                  899) avg_cc>=1.08335 7   1 buggy (0.14285714 0.85714286) *
+              225) loc>=591.5 5   1 buggy (0.20000000 0.80000000) *
+            113) ca>=3.5 18   4 buggy (0.22222222 0.77777778) *
+           57) dit>=2.5 13   0 buggy (0.00000000 1.00000000) *
+         29) cbo>=14.5 23   1 buggy (0.04347826 0.95652174) *
+       15) npm>=6.5 84   8 buggy (0.09523810 0.90476190) *
+Leaves: 19 
+
+Call:
+ randomForest(x = X, y = y, ntree = 2000, mtry = best(tuned$`Random Forest`)$mtry,      importance = TRUE) 
+               Type of random forest: classification
+                     Number of trees: 2000
+No. of variables tried at each split: 4
+
+        OOB estimate of  error rate: 26.76%
+Confusion matrix:
+      clean buggy class.error
+clean    83    54   0.3941606
+buggy    37   166   0.1822660
+   cbo    rfc    npm     ce    loc    wmc    cam    dit   lcom     ca avg_cc 
+  3.00   2.57   2.24   2.13   1.35   1.19   1.10   1.03   0.91   0.90   0.85 
+    ic    dam    amc  lcom3    cbm    mfa max_cc    noc    moa 
+  0.80   0.79   0.78   0.77   0.67   0.60   0.45   0.41   0.14 
+
+Call:
+svm.default(x = X, y = y, kernel = as.character(g$kernel), gamma = g$gamma, 
+    cost = g$cost)
+
+
+Parameters:
+   SVM-Type:  C-classification 
+ SVM-Kernel:  radial 
+       cost:  128 
+
+Number of Support Vectors:  210
+
+ ( 111 99 )
+
+
+Number of Classes:  2 
+
+Levels: 
+ clean buggy
+
+
+
+Training F1: tree 0.8894118 forest 1 SVM 0.8636364 

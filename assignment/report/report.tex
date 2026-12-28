@@ -1,0 +1,305 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,amssymb,graphicx,booktabs,microtype,xcolor,listings,caption}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{placeins}
+\graphicspath{{../figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{4pt plus 1pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\topfraction}{.9}\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.07}\renewcommand{\floatpagefraction}{.8}
+\lstset{language=R,basicstyle=\ttfamily\scriptsize,columns=fullflexible,keepspaces=true,
+  breaklines=true,commentstyle=\color[HTML]{52514e}\itshape,keywordstyle={},
+  stringstyle=\color[HTML]{1757ac},showstringspaces=false,frame=l,rulecolor=\color[HTML]{c3c2b7},
+  xleftmargin=8pt,framesep=6pt,aboveskip=4pt,belowskip=6pt}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\title{\textbf{Machine Learning Assignment}\\[4pt]
+\large Regression on Communities and Crime\\ Classification on Lucene 2.4}
+\author{Andrea Baroni\\[2pt]\small Master's Degree in Computer Science, Universit\`a degli Studi dell'Insubria\\
+\small Course of Machine Learning, Prof.\ Sandro Morasca}
+\date{Academic year 2026--2027}
+\begin{document}
+\maketitle
+\tableofcontents
+
+\section{Regression: violent crimes in US communities}
+
+\subsection{Introduction}
+The dataset \emph{Communities and Crime Unnormalized}~\cite{redmond} describes 2,215 US communities by means of socio-economic data from the 1990 census, data about law enforcement from a 1990 survey, and crime data from the FBI for 1995. The objective is to \textbf{predict the number of violent crimes per 100,000 inhabitants} (\code{ViolentCrimesPerPop}) of a community from its socio-economic characteristics.
+
+Many of these characteristics measure nearly the same thing (e.g., median income, median family income, and per capita income). Ordinary Least Squares (OLS) estimates can have a large variance when features are highly correlated, so the analysis addresses two questions:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item Do Ridge regression and LASSO predict better than OLS on this dataset?
+\item Is it possible to obtain equally good predictions with a much simpler model?
+\end{enumerate}
+
+\subsection{Theoretical concepts}
+\paragraph{Ordinary Least Squares.} The actual value of the target is modelled as $Y(\mathbf{x})=\boldsymbol\omega\cdot\mathbf{x}+\beta+\epsilon(\mathbf{x})$, where the residuals are independent and normally distributed with zero mean and constant variance $\sigma^2_e$. OLS computes the estimates $\mathbf{w}$ and $b$ of $\boldsymbol\omega$ and $\beta$ that minimize
+\[ L_{OLS}(\boldsymbol\omega,\beta)=\sum_{i\in 1..n}(y_i-\boldsymbol\omega\cdot\mathbf{x}_i-\beta)^2 . \]
+If errors have zero mean, have the same variance and are uncorrelated, OLS is the best linear unbiased estimator (Gauss--Markov theorem). Being unbiased is not enough to predict well, because the expected squared error on new data is the sum of three components:
+\[ E\big[(y-\hat y)^2\big]=\mathrm{Bias}[\hat y]^2+\mathrm{Var}[\hat y]+\sigma_e^2 . \]
+The variance component grows with the number of features $v$ and with the correlation among them. It can pay off to accept some bias in exchange for a larger reduction in variance.
+
+\paragraph{Ridge regression and LASSO.} Both add to the OLS loss a penalty on the size of the coefficients:
+\[ L_{Ridge}=L_{OLS}+\lambda\sum_{j\in 1..v}\omega_j^2\qquad\qquad L_{LASSO}=L_{OLS}+\lambda\sum_{j\in 1..v}|\omega_j| . \]
+With $\lambda=0$ both are OLS; when $\lambda\to\infty$ all coefficients shrink to zero and the model becomes the constant one, $\hat y=\bar y$. The intercept is not penalized. The two penalties behave differently. Ridge shrinks the coefficients of correlated features together, but none of them becomes exactly zero. LASSO can set coefficients exactly to zero, so it also selects features. Geometrically, minimizing the loss under the constraint $\sum|\omega_j|\le t$ means finding the point where an ellipsoid of constant $L_{OLS}$ touches a region with vertices on the axes, and at a vertex some coefficients are null. The Ridge region is a hypersphere, which has no vertices.
+
+The penalties depend on the units of measurement of the features, so each feature must be divided by its standard deviation first. The hyperparameter $\lambda$ is chosen by cross-validation.
+
+\subsection{Data analysis}
+\paragraph{Data preparation.} Table~\ref{tab:prep} summarizes how the 147 columns were reduced to 99 predictors.
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \textbf{Rows.} The target is missing in 221 communities, which cannot be used, so 1,994 remain. The missing values are not random: 207 of the 221 communities are in Michigan (108), Minnesota (59) and Illinois (40), which have no data on rapes, one of the four components of the target. The results may therefore not hold for those states.
+\item \textbf{Other crime variables.} The target is the sum of the rates of murders, rapes, robberies and assaults. Using them, or the other crime variables, as predictors would be data leakage.
+\item \textbf{Police variables.} 22 columns are missing in 1,872 communities (85\%). A further one, \code{LemasPctOfficDrugUn}, has no missing values formally, but is 0 in all of those communities: there, 0 stands for ``unknown.'' All 23 were removed.
+\item \textbf{State.} It is a nominal feature with many values, some with very few communities, and was not used.
+\item \textbf{Redundant columns.} \code{OwnOccQrange} and \code{RentQrange} are exact differences of two other columns, so OLS cannot estimate their coefficients.
+\item \textbf{Missing value.} The only one left (\code{OtherPerCap}) was replaced with the median of the training set.
+\end{itemize}
+\begin{table}[t]\centering\small
+\caption{From the 147 original columns to the 99 predictors.}\label{tab:prep}
+\begin{tabular}{lr}\toprule
+Columns in the dataset & 147\\\midrule
+Target variable & $-1$\\
+Other crime variables (potential targets) & $-17$\\
+Identifiers and fold number, not predictive & $-4$\\
+Police variables, unknown for 85\% of the communities & $-23$\\
+State (nominal) & $-1$\\
+Exact linear combinations of other columns & $-2$\\\midrule
+Predictors & 99\\\bottomrule
+\end{tabular}\end{table}
+
+\paragraph{A look at the data.} Table~\ref{tab:desc} and Figure~\ref{fig:target} show that the target is strongly skewed: the median is 374 and the mean is 589, with a maximum of 4,877.
+\begin{table}[t]\centering\small
+\caption{Descriptive statistics of the target variable.}\label{tab:desc}
+\begin{tabular}{lrrrrrr}\toprule
+ & $n$ & min & max & median & mean & st.\ dev.\\\midrule
+\code{ViolentCrimesPerPop} & 1,994 & 0 & 4,877.1 & 374.1 & 589.1 & 614.8\\\bottomrule
+\end{tabular}\end{table}
+\begin{figure}[t]\centering\includegraphics[width=.86\textwidth]{reg_target}
+\caption{Distribution of the target variable, before and after a logarithmic transformation.}\label{fig:target}\end{figure}
+
+The features with the strongest linear correlation with the target describe family structure: the percentage of children born to never married parents ($r=0.74$) and the percentage of children living with two parents ($r=-0.73$), see Figure~\ref{fig:scatter}. The spread of the points grows with the number of crimes, which already suggests heteroskedasticity. Features are also strongly correlated with each other: 68 of the 99 have a variance inflation factor (VIF) above 10. The VIF is $1/(1-R_j^2)$, where $R_j^2$ is obtained by regressing feature $j$ on the other ones, and tells how many times the variance of its coefficient is inflated by the correlation.
+\begin{figure}[t]\centering\includegraphics[width=.95\textwidth]{reg_scatter}
+\caption{Three of the features most correlated with the target, with univariate OLS lines.}\label{fig:scatter}\end{figure}
+
+\paragraph{Validation.}\label{par:validation} The models were evaluated with \textbf{nested cross-validation}, so that the data used to evaluate a model are never used to choose its hyperparameters:
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item The outer cross-validation has 10 folds and is repeated 5 times with different partitions, for a total of 50 training/test pairs. Folds are stratified, i.e., they have a similar distribution of the target.
+\item In each outer training set, an inner 10-fold cross-validation selects the $\lambda$ with the smallest mean squared error among 100 values on a logarithmic scale, proportional to the standard deviation of the target. The model is then trained on the whole outer training set and applied to the outer test set.
+\end{itemize}
+The models are compared on the same folds, together with the constant model $\hat y=\bar y$ as a reference.
+
+\paragraph{Metrics.} $RMSE=\sqrt{\frac1n\sum(y_i-\hat y_i)^2}$ gives more weight to large errors, while $MAE=\frac1n\sum|y_i-\hat y_i|$ gives all errors a weight proportional to their size. Both are expressed in crimes per 100,000 inhabitants. $R^2$ is guaranteed to be between 0 and 1 only for OLS on the training set. On a test set it can be negative and is not a proportion of explained variance. It is reported as $1-\sum(y_i-\hat y_i)^2/\sum(y_i-\bar y_{tr})^2$, i.e., as the relative reduction of the squared error with respect to the constant model, where $\bar y_{tr}$ is the mean of the training set. The conclusions are based on RMSE and MAE.
+
+\paragraph{Statistical test.} The differences between two models on the 50 test sets are not independent, because the training sets overlap, so a standard paired $t$-test would find too many significant differences. The corrected version by Nadeau and Bengio~\cite{nadeau} was used, which replaces the variance of the mean difference $s^2/J$ with $s^2(1/J+n_{test}/n_{train})$, where $J=50$ is the number of differences.
+
+\subsection{Results and discussion}
+\paragraph{Predictive performance.} The three models are much better than the constant one: the RMSE decreases by 37\% and the MAE by 43--44\% (Table~\ref{tab:regres}). However, \textbf{the three models are practically equivalent}. The largest difference in RMSE is less than 1 crime per 100,000 inhabitants, with a standard deviation across folds of about 40. None of the differences in RMSE and MAE is significant at the 0.05 level (Table~\ref{tab:regtest}). The smallest $p$-values are those of the MAE of OLS against Ridge (0.060) and LASSO (0.090), but these differences are below 5 crimes per 100,000 inhabitants, which is irrelevant in practice.
+\begin{table}[t]\centering\small
+\caption{Regression, nested cross-validation: mean (standard deviation) over the 50 test sets. The last two columns refer to the models trained on the entire dataset.}\label{tab:regres}
+\begin{tabular}{lrrrrr}\toprule
+Model & RMSE & MAE & $R^2$ (test) & $R^2$ (training) & Features\\\midrule
+Constant & 613.9 (28.4) & 448.2 (8.0) & 0.00 & 0.00 & 0\\
+OLS & 388.2 (40.9) & 255.4 (14.4) & 0.59 (0.10) & 0.67 & 99\\
+Ridge & 387.8 (43.2) & 251.6 (14.1) & 0.60 (0.10) & 0.66 & 99\\
+LASSO & 387.4 (40.4) & 250.9 (13.8) & 0.60 (0.09) & 0.64 & 18\\
+LASSO, 1 s.e. rule & 396.7 (26.0) & 261.5 (12.8) & 0.58 (0.05) & --- & 7\\\bottomrule
+\end{tabular}\end{table}
+\begin{table}[t]\centering\small
+\caption{Mean differences between models over the test sets and $p$-values of the corrected resampled $t$-test (not adjusted for multiple comparisons).}\label{tab:regtest}
+\begin{tabular}{lrrrr}\toprule
+ & \multicolumn{2}{c}{RMSE} & \multicolumn{2}{c}{MAE}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Comparison & difference & $p$ & difference & $p$\\\midrule
+OLS $-$ Ridge & 0.43 & 0.891 & 3.86 & 0.060\\
+OLS $-$ LASSO & 0.87 & 0.856 & 4.58 & 0.090\\
+Ridge $-$ LASSO & 0.44 & 0.890 & 0.72 & 0.673\\
+Constant $-$ OLS & 225.71 & $<0.001$ & 192.74 & $<0.001$\\\bottomrule
+\end{tabular}\end{table}
+
+This answers the first question: regularization does not improve predictions here. The reason is that OLS suffers when the number of observations is not much larger than the number of features, but there are about 18 training observations per feature in this dataset. The variance of the \emph{predictions} is therefore small, even though the variance of the single \emph{coefficients} is large. The small gap between training and test $R^2$ for OLS (0.67 and 0.59) confirms that overfitting is limited. Figure~\ref{fig:lambda} shows the same fact from another point of view: the error is almost flat for small values of $\lambda$ and only increases when the penalty becomes too strong.
+\begin{figure}[t]\centering\includegraphics[width=.9\textwidth]{reg_lambda}
+\caption{Inner cross-validation error as a function of $\lambda$ on the entire dataset. Dashed lines: smallest error (Ridge $\lambda=32.8$, LASSO $\lambda=14.9$). Dotted line: 1 s.e.\ rule ($\lambda=60.1$). The numbers above the LASSO curve are those of the features with nonnull coefficients.}\label{fig:lambda}\end{figure}
+
+\paragraph{Simplicity of the models.} The answer to the second question is positive. Trained on the entire dataset, \textbf{LASSO needs 18 features out of 99} to predict as well as OLS. With the ``1 s.e.\ rule,'' which selects the largest $\lambda$ whose error is within one standard error of the minimum, seven features are enough, and the RMSE only grows from 387 to 397. Fewer features mean less data to collect and a model that is easier to explain.
+
+\paragraph{Coefficients.} Figure~\ref{fig:coef} compares the coefficients, multiplied by the standard deviation of their features so that they are comparable. OLS coefficients are unstable: that of \code{MalePctDivorce} is $+456$, because the three divorce percentages are almost collinear (its VIF is 567) and large coefficients of opposite sign compensate each other. Ridge and LASSO reduce it to 61 and 71. The sum of the absolute values of the coefficients is 7,644 for OLS, 2,032 for Ridge and 717 for LASSO. The paths in Figure~\ref{fig:paths} show the two behaviours described by the theory: Ridge coefficients approach zero together, while LASSO coefficients become null one after the other.
+\begin{figure}[t]\centering\includegraphics[width=.84\textwidth]{reg_coefficients}
+\caption{Standardized coefficients of the 14 features with the largest LASSO coefficients.}\label{fig:coef}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=.9\textwidth]{reg_paths}
+\caption{Coefficients as a function of $\lambda$. The dashed line is the selected value; the features with the three largest LASSO coefficients are highlighted.}\label{fig:paths}\end{figure}
+
+The features that matter most in LASSO are the percentage of children born to never married parents, the percentage of children living with two parents, and the percentage of white population. These are \textbf{associations, not causes}. The features are proxies of one another and of factors that were not measured, such as poverty and segregation. When features are highly correlated, LASSO may choose one of them almost arbitrarily. The model must not be used to draw conclusions about groups of people, let alone individuals.
+
+\paragraph{Are the OLS assumptions satisfied?} They are not (Figure~\ref{fig:diag}):
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \textbf{Normality}: the Shapiro--Wilk test rejects it ($W=0.904$, $p<0.001$); the QQ plot shows heavy tails.
+\item \textbf{Homoskedasticity}: the Breusch--Pagan test rejects it ($BP=421.9$, $p<0.001$). Absolute residuals grow with the fitted values (Spearman's $\rho=0.50$, $p<0.001$).
+\item \textbf{Influential points}: 132 communities have a Cook's distance above $4/n$. Only New York City exceeds 1; its population is 7.3 million, while the median is about 23,000.
+\end{itemize}
+The $p$-values of the OLS coefficients (25 of 99 are below 0.05) are therefore not reliable and are not used in the conclusions. The performance estimates do not depend on these assumptions, because they are computed on test data.
+\begin{figure}[t]\centering\includegraphics[width=.9\textwidth]{reg_diagnostics}
+\caption{Diagnostic plots of the OLS model trained on the entire dataset.}\label{fig:diag}\end{figure}
+
+\paragraph{Attempts to alleviate the problems.} The two typical remedies were evaluated with the same cross-validation, always transforming or removing data only in the training sets (Table~\ref{tab:robust}).
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \textbf{Logarithm of the target.} The MAE is similar, but the RMSE is worse. Errors are minimized on a logarithmic scale, which gives more importance to small values, and become large for violent communities when predictions are transformed back.
+\item \textbf{Outlier removal.} The instance with the largest Cook's distance was removed one at a time, while above $4/n$ and up to 5\% of the training set. This worked against us: the mean RMSE is about 560, although its median is about 413. In five of the 50 test sets the RMSE is above 1,500, and these are exactly the five that contain New York City. A model trained without the largest cities has to extrapolate far away from its data. Those cities are not errors, but legitimate and informative data points.
+\end{itemize}
+\begin{table}[t]\centering\small
+\caption{Alternative versions of the models: RMSE and MAE over the same 50 test sets.}\label{tab:robust}
+\begin{tabular}{lrrrrrr}\toprule
+ & \multicolumn{2}{c}{OLS} & \multicolumn{2}{c}{Ridge} & \multicolumn{2}{c}{LASSO}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Version & RMSE & MAE & RMSE & MAE & RMSE & MAE\\\midrule
+Original & 388.2 & 255.4 & 387.8 & 251.6 & 387.4 & 250.9\\
+Logarithm of the target & 446.0 & 252.7 & 454.8 & 252.1 & 434.0 & 248.6\\
+Outliers removed from training sets & 560.3 & 265.5 & 559.9 & 264.1 & 561.3 & 263.8\\\bottomrule
+\end{tabular}\end{table}
+
+\paragraph{Conclusions and limitations.} OLS, Ridge and LASSO have the same predictive performance, so \textbf{LASSO is preferable because it is the simplest}. A typical error of about 250 crimes per 100,000 inhabitants (MAE) is still large compared to a median of 374, so the predictions give an order of magnitude and not a precise value. All three models are linear in the features and may predict negative values (OLS does so for 69 communities); nonlinear learners might do better. Finally, data are from the 1990s and cannot be used to describe the present.
+
+\FloatBarrier
+\subsection{R code}
+Functions shared by the two analyses (\code{common.R}):
+\lstinputlisting{../R/common.R}
+Regression analysis (\code{regression.R}):
+\lstinputlisting{../R/regression.R}
+
+\section{Classification: faulty classes in Lucene 2.4}
+
+\subsection{Introduction}
+The dataset describes the 340 Java classes of version 2.4 of Apache Lucene, a library for text search. For every class it reports 20 static code metrics and the number of bugs found~\cite{jureczko}. The objective is to \textbf{predict whether a class is buggy} (at least one bug) \textbf{or clean} (no bugs) from its metrics. A classifier of this kind can suggest where testing and code reviews should be concentrated.
+
+The term ``class'' has two meanings here, so ``Java class'' is used for the instances, and buggy and clean are the two values of the target. Buggy is the positive value. The questions are:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item Do a Random Forest and a Support Vector Machine perform better than a single classification tree?
+\item Are the classifiers useful, i.e., better than trivial classifiers that use no features?
+\end{enumerate}
+
+\subsection{Theoretical concepts}
+\paragraph{Classification tree.} A tree partitions the training set recursively. At each node, the algorithm chooses the feature and the cut-off point that produce the purest subsets. CART, implemented by \code{rpart}, measures impurity with Gini's index $G(p)=1-\sum_r p_r^2$ and maximizes its reduction, i.e., the difference between the impurity of the node and the weighted impurity of its children. Each leaf estimates the probability of being buggy as the proportion of buggy training instances in it. A tree that is too deep overfits, so its growth is limited by two hyperparameters: \code{cp}, the minimum relative improvement required to split a node, and \code{minbucket}, the minimum number of instances in a leaf. Trees are easy to interpret but unstable: small changes in the data may produce a very different tree.
+
+\paragraph{Random Forest.} It is a bagging method~\cite{breiman}: many trees are trained on bootstrap samples of the training set and an instance is classified by majority vote. Averaging many low-bias, high-variance learners reduces the variance, provided that their errors are not too correlated. For this reason, only \code{mtry} randomly chosen features are considered at each node, which makes the trees more independent of each other. On average, each sample leaves out about 37\% of the instances ($e^{-1}$), called out-of-bag, which can be used to estimate the error and the importance of each feature: the values of the feature are permuted, and the resulting decrease in accuracy is measured.
+
+\paragraph{Support Vector Machine (SVM).} An SVM searches for the hyperplane $\mathbf{w}\cdot\mathbf{x}+b=0$ that separates the two classes with the widest band, whose width is $2/\|\mathbf{w}\|_2$. If data are not linearly separable, the soft margin version minimizes
+\[ \lambda\|\mathbf{w}\|_2^2+\frac1n\sum_{i\in1..n}\max\{0,1-y_i(\mathbf{w}\cdot\mathbf{x}_i+b)\},\qquad y_i\in\{-1,+1\}. \]
+The function \code{svm} of \code{e1071} uses the parameter \code{cost}, which works in the opposite direction to $\lambda$: a high cost penalizes violations more and gives a narrower band. The solution only depends on dot products between instances, so these can be replaced by a kernel $K(\mathbf{x}_i,\mathbf{x}_h)=\Phi(\mathbf{x}_i)\cdot\Phi(\mathbf{x}_h)$, which corresponds to a linear border in a transformed space. The linear kernel and the radial one, $K(\mathbf{x}_i,\mathbf{x}_h)=e^{-\gamma\|\mathbf{x}_i-\mathbf{x}_h\|_2^2}$, were used. Large values of $\gamma$ give very irregular borders and may overfit. Distances depend on the units of measurement, so features are standardized.
+
+\subsection{Data analysis}
+\paragraph{Data preparation.} The first three columns (project, version, name of the Java class) are identifiers and were removed. The count \code{bug} was converted into two classes: 203 Java classes are buggy (at least one bug) and 137 are clean. The prevalence is $\rho=203/340=0.597$ and the imbalance ratio is 1.48, so the dataset is fairly balanced and no undersampling or oversampling was needed. There are no missing values. Four Java classes have the same metrics as another one; they were kept, because they are different Java classes with different names.
+
+\paragraph{A look at the data.} Table~\ref{tab:metrics} describes the metrics most used by the models, and Figure~\ref{fig:clstarget} shows the distribution of the bugs and of two metrics. Buggy Java classes tend to be larger and more coupled, but the distributions overlap considerably. No metric alone has a Spearman's correlation above 0.35 with being buggy (\code{rfc}, \code{cbo} and \code{npm} reach 0.35). Many metrics are associated with size (Figure~\ref{fig:corr}): the correlation between \code{loc} and \code{rfc} is 0.88.
+\begin{table}[t]\centering\small
+\caption{Descriptive statistics of the main metrics and Spearman's correlation with being buggy.}\label{tab:metrics}
+\begin{tabular}{llrrrrr}\toprule
+Metric & Meaning & min & median & mean & max & $\rho_S$\\\midrule
+\code{cbo} & coupling between object classes & 0 & 7 & 10.8 & 128 & 0.35\\
+\code{rfc} & response for a class & 1 & 18 & 25.2 & 392 & 0.35\\
+\code{npm} & number of public methods & 0 & 5 & 6.8 & 88 & 0.35\\
+\code{wmc} & weighted methods per class & 1 & 7 & 10.4 & 166 & 0.31\\
+\code{loc} & lines of code & 1 & 121.5 & 302.5 & 8,474 & 0.29\\
+\code{ce} & efferent couplings & 0 & 3 & 5.4 & 46 & 0.28\\
+\code{dit} & depth of inheritance tree & 1 & 2 & 1.8 & 5 & 0.12\\\bottomrule
+\end{tabular}\end{table}
+\begin{figure}[t]\centering\includegraphics[width=.95\textwidth]{cls_target}
+\caption{Number of bugs per Java class, and distribution of \code{rfc} and \code{loc} in clean and buggy Java classes.}\label{fig:clstarget}\end{figure}
+\begin{figure}[t]\centering\includegraphics[width=.6\textwidth]{cls_correlation}
+\caption{Spearman's correlation between the 20 metrics, ordered so that similar metrics are close.}\label{fig:corr}\end{figure}
+
+\paragraph{Validation.} With only 340 instances, a single test set would give very unreliable estimates. Nested cross-validation was used as in Section~\ref{par:validation}: the outer one has 10 stratified folds, repeated 10 times (100 test sets), and the inner one has 5 folds. In each outer training set, the hyperparameters with the largest mean Area Under the ROC Curve (AUC) are chosen among those in Table~\ref{tab:grid}. AUC was preferred because it does not depend on a classification threshold.
+\begin{table}[t]\centering\small
+\caption{Hyperparameters explored, and values selected on the entire dataset.}\label{tab:grid}
+\begin{tabular}{llll}\toprule
+Learner & Hyperparameter & Values & Selected\\\midrule
+Tree & \code{cp} & 0.001, 0.005, 0.01, 0.02, 0.03, 0.05, 0.1 & 0.005\\
+ & \code{minbucket} & 5, 10, 20 & 5\\
+Random Forest & \code{mtry} (500 trees) & 2, 4, 7, 10 & 4\\
+SVM, linear & \code{cost} & $2^{-5},2^{-3},\dots,2^{5}$ & ---\\
+SVM, radial & \code{cost} & $2^{-3},2^{-1},\dots,2^{7}$ & $2^7$\\
+ & \code{gamma} & $2^{-9},2^{-7},\dots,2^{-1}$ & $2^{-7}$\\\bottomrule
+\end{tabular}\end{table}
+
+\paragraph{Metrics.} From the numbers of true and false positives and negatives:
+\[ Precision=\frac{TP}{TP+FP}\qquad Recall=\frac{TP}{TP+FN}\qquad F1=\frac{2\,TP}{2\,TP+FP+FN} \]
+AUC summarizes all the possible thresholds and is the probability that a random buggy instance has a higher score than a random clean one; it is 0.5 for a random classifier. In addition to the metrics in the proposal, the table reports $\phi$ (Matthews' correlation coefficient)
+\[ \phi=\frac{TP\cdot TN-FP\cdot FN}{\sqrt{(TP+FN)(FP+TN)(TP+FP)(FN+TN)}} \]
+because F1 ignores true negatives, while $\phi$ considers all the cells of the confusion matrix and is 0 for a random classifier. In each repetition, all the 340 instances are classified once, when they are in the test set. Precision, Recall, F1 and $\phi$ are computed on the resulting confusion matrix and then averaged over the 10 repetitions. AUC is computed on each fold and then averaged. The tree and the Random Forest estimate an instance as buggy when its probability is above 0.5, the SVM when its signed distance from the border is positive.
+
+Two classifiers without features are the \textbf{references}: one estimates all instances as buggy, the other estimates an instance as buggy at random with probability $\rho$.
+
+\subsection{Results and discussion}
+\begin{table}[t]\centering\small
+\caption{Classification, nested cross-validation: mean (standard deviation) over the 10 repetitions. The best value among the three learners is in bold.}\label{tab:clsres}
+\begin{tabular}{lrrrrr}\toprule
+Classifier & Precision & Recall & F1 & AUC & $\phi$\\\midrule
+Tree & 0.724 (0.021) & 0.733 (0.029) & 0.728 (0.018) & 0.699 (0.030) & 0.320 (0.044)\\
+Random Forest & 0.752 (0.008) & \textbf{0.819} (0.014) & \textbf{0.784} (0.011) & \textbf{0.799} (0.009) & \textbf{0.431} (0.026)\\
+SVM & \textbf{0.754} (0.008) & 0.715 (0.010) & 0.734 (0.006) & 0.756 (0.008) & 0.365 (0.015)\\\midrule
+All buggy & 0.597 & 1.000 & 0.748 & 0.500 & undefined\\
+Random, $p=\rho$ & 0.597 & 0.597 & 0.597 & 0.500 & 0.000\\\bottomrule
+\end{tabular}\end{table}
+\begin{table}[t]\centering\small
+\caption{Average confusion matrices over the 10 repetitions (rows: estimated, columns: actual).}\label{tab:cm}
+\begin{tabular}{lrrcrrcrr}\toprule
+ & \multicolumn{2}{c}{Tree} && \multicolumn{2}{c}{Random Forest} && \multicolumn{2}{c}{SVM}\\
+\cmidrule{2-3}\cmidrule{5-6}\cmidrule{8-9}
+Estimated & clean & buggy && clean & buggy && clean & buggy\\\midrule
+clean & 80.3 & 54.3 && 82.2 & 36.8 && 89.6 & 57.9\\
+buggy & 56.7 & 148.7 && 54.8 & 166.2 && 47.4 & 145.1\\\bottomrule
+\end{tabular}\end{table}
+\begin{table}[t]\centering\small
+\caption{Mean differences over the 100 test sets and $p$-values of the corrected resampled $t$-test (not adjusted for multiple comparisons).}\label{tab:clstest}
+\begin{tabular}{lrrrrrr}\toprule
+ & \multicolumn{2}{c}{F1} & \multicolumn{2}{c}{AUC} & \multicolumn{2}{c}{$\phi$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Comparison & difference & $p$ & difference & $p$ & difference & $p$\\\midrule
+Random Forest $-$ Tree & 0.057 & 0.025 & 0.100 & 0.002 & 0.112 & 0.066\\
+Random Forest $-$ SVM & 0.051 & 0.015 & 0.044 & 0.032 & 0.068 & 0.165\\
+SVM $-$ Tree & 0.006 & 0.824 & 0.057 & 0.109 & 0.044 & 0.483\\\bottomrule
+\end{tabular}\end{table}
+
+\paragraph{Comparison of the classifiers.} \textbf{Among the three learners, the Random Forest has the best Recall, F1, AUC and $\phi$}, and its Precision is practically the same as that of the SVM (Table~\ref{tab:clsres}). It finds 82\% of the buggy Java classes, and three out of four of its warnings are correct. Its advantage over the tree in AUC is significant, also after Holm's adjustment for three comparisons ($p=0.005$). The evidence against the SVM is weaker: for AUC, $p=0.032$ becomes 0.063 after the adjustment. For F1, the adjusted $p$-values are borderline (0.051 against the tree and 0.044 against the SVM), and no difference in $\phi$ is significant. The SVM is better than the tree on average in terms of AUC, but not significantly. It misses more buggy Java classes than the Random Forest (57.9 instead of 36.8 on average, Table~\ref{tab:cm}). The ROC curve of the Random Forest is above the other two everywhere (Figure~\ref{fig:roc}), so its advantage does not depend on the threshold.
+\begin{figure}[t]\centering\includegraphics[width=.5\textwidth]{cls_roc}
+\caption{ROC curves, averaged over the 100 test sets. The dashed diagonal represents random classifiers.}\label{fig:roc}\end{figure}
+
+This is what the theory predicts. The tree has a high variance: its training F1 is 0.89, but only 0.73 on test data, and the standard deviation of its metrics across repetitions is the highest. The Random Forest averages many such trees and reduces this variance.
+
+\paragraph{Are the classifiers useful?} F1 alone would be misleading. \textbf{Estimating all Java classes as buggy gives F1 = 0.748, more than the tree and the SVM}, although it provides no information. This happens because the positive class is the majority one and F1 ignores true negatives. Even the advantage of the Random Forest in F1 over this trivial classifier (0.035 on average over the folds) is not significant ($p=0.12$). The metrics that consider the clean Java classes too tell a different story: AUC is well above 0.5 and $\phi$ well above 0 for all three classifiers. They do discriminate between buggy and clean Java classes, but the association is moderate, and false positives are frequent: 40\% of the clean Java classes are estimated as buggy by the Random Forest.
+
+\paragraph{What the models say.} The first splits of the tree (Figure~\ref{fig:tree}) use coupling (\code{cbo}), response for a class (\code{rfc}) and size (\code{loc}). A Java class with $\mathtt{cbo}\ge 6$ and $\mathtt{loc}\ge 17$ is buggy in 79\% of the cases, while one with low coupling and low \code{rfc} is buggy in 26\%. The complete tree has 19 leaves. The importance computed by the Random Forest confirms this picture (Figure~\ref{fig:imp}): coupling and interface metrics (\code{cbo}, \code{rfc}, \code{npm}, \code{ce}) come before size and well before cyclomatic complexity and the number of children. These values must be read with caution, since the importance of correlated metrics is shared among them. The radial SVM has no comparable explanation, and 210 of the 340 instances are support vectors, a sign that the two classes overlap widely.
+\begin{figure}[t]\centering\includegraphics[width=.8\textwidth]{cls_tree}
+\caption{Main splits of the classification tree trained on the entire dataset. Each node shows the majority class, the proportions of clean and buggy, and the percentage of instances.}\label{fig:tree}\end{figure}
+\begin{figure}[t]\centering
+\begin{minipage}{.49\textwidth}\centering\includegraphics[width=\textwidth]{cls_importance}
+\caption{Permutation importance in the Random Forest.}\label{fig:imp}\end{minipage}\hfill
+\begin{minipage}{.49\textwidth}\centering\includegraphics[width=\textwidth]{cls_svm}
+\caption{AUC of the SVM in 10-fold cross-validation on the entire dataset.}\label{fig:svm}\end{minipage}\end{figure}
+
+Figure~\ref{fig:svm} shows the effect of the SVM hyperparameters: with a large $\gamma$, increasing \code{cost} makes the results worse (overfitting), while with a small $\gamma$ a high cost is needed. The best value is at the upper limit of the grid for \code{cost}, but the differences among the best settings are very small (less than 0.01).
+
+\paragraph{Robustness.} Two alternative choices were evaluated.
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \textbf{Threshold equal to the prevalence $\rho$} instead of 0.5. The Random Forest becomes more cautious: Precision rises to 0.792 and Recall falls to 0.690 (F1 = 0.737, $\phi=0.413$). The choice depends on the cost of false negatives (bugs that reach the users) and false positives (useless inspections).
+\item \textbf{Logarithm of the skewed metrics.} The Random Forest hardly changes, since trees only use the order of the values (AUC 0.799). The SVM improves slightly (AUC 0.768, F1 0.754), because extreme values distort distances less, but is still below the Random Forest.
+\end{itemize}
+
+\paragraph{Conclusions and limitations.} The Random Forest is the best choice for this dataset, at the price of a model that is harder to interpret than a tree. It is useful to \emph{rank} Java classes by risk, less so to decide with certainty which ones are buggy. The dataset is small and concerns one version of one system: performance on other systems, or on later versions of Lucene, may be different. Converting the number of bugs into two classes also loses information, because a Java class with one bug and one with 30 are treated in the same way.
+
+\FloatBarrier
+\subsection{R code}
+The functions of \code{common.R} are listed in the section about regression. Classification analysis (\code{classification.R}):
+\lstinputlisting{../R/classification.R}
+The analyses were run with R 4.3.3 and packages \code{glmnet} 4.1-8, \code{lmtest}, \code{rpart}, \code{rpart.plot}, \code{randomForest} 4.7-1.1 and \code{e1071}.
+
+\begin{thebibliography}{9}\small\setlength{\itemsep}{0pt}
+\bibitem{redmond} M.~Redmond, A.~Baveja. A data-driven software tool for enabling cooperative information sharing among police departments. \emph{European Journal of Operational Research}, 141(3), 660--678, 2002. Dataset: UCI Machine Learning Repository.
+\bibitem{nadeau} C.~Nadeau, Y.~Bengio. Inference for the generalization error. \emph{Machine Learning}, 52, 239--281, 2003.
+\bibitem{jureczko} M.~Jureczko, L.~Madeyski. Towards identifying software project clusters with regard to defect prediction. \emph{PROMISE 2010}, ACM, 2010.
+\bibitem{breiman} L.~Breiman. Random forests. \emph{Machine Learning}, 45, 5--32, 2001.
+\bibitem{morasca} S.~Morasca. Slides of the course of Machine Learning. Universit\`a degli Studi dell'Insubria, 2025.
+\end{thebibliography}
+\end{document}

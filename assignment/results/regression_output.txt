@@ -1,0 +1,79 @@
+Loading required package: Matrix
+Loaded glmnet 4.1-8
+Loading required package: zoo
+
+Attaching package: 'zoo'
+
+The following objects are masked from 'package:base':
+
+    as.Date, as.Date.numeric
+
+                     RMSE RMSE.sd     MAE MAE.sd     R2 R2.sd
+Constant          613.940  28.350 448.182  7.991  0.000 0.000
+OLS               388.233  40.914 255.440 14.414  0.594 0.098
+Ridge             387.803  43.157 251.578 14.125  0.595 0.103
+LASSO             387.359  40.368 250.858 13.759  0.597 0.092
+OLS log           446.032  67.126 252.710 18.412  0.460 0.164
+Ridge log         454.821  85.241 252.057 19.933  0.429 0.240
+LASSO log         433.963  58.787 248.574 18.281  0.489 0.148
+OLS no outliers   560.269 426.838 265.522 39.738 -0.331 2.635
+Ridge no outliers 559.857 427.871 264.087 39.433 -0.333 2.634
+LASSO no outliers 561.306 431.722 263.793 40.006 -0.345 2.681
+LASSO 1se         396.728  25.955 261.453 12.848  0.581 0.045
+  metric        A     B difference      t        p
+1   RMSE      OLS Ridge      0.430  0.138 8.91e-01
+2   RMSE      OLS LASSO      0.873  0.182 8.56e-01
+3   RMSE    Ridge LASSO      0.444  0.139 8.90e-01
+4   RMSE Constant   OLS    225.708 13.175 1.01e-17
+5    MAE      OLS Ridge      3.862  1.927 5.98e-02
+6    MAE      OLS LASSO      4.582  1.727 9.04e-02
+7    MAE    Ridge LASSO      0.720  0.425 6.73e-01
+8    MAE Constant   OLS    192.742 37.349 1.15e-37
+      OLS     Ridge     LASSO 
+0.6743363 0.6623687 0.6396414 
+   ridge    lasso lasso1se 
+32.80920 14.87857 60.06506 
+                           OLS   Ridge    LASSO LASSO1se OLS.p     VIF
+PctKidsBornNeverMar    127.598 119.130  168.315  159.615 0.000  14.126
+PctKids2Par           -196.660 -72.838 -123.489 -134.147 0.027 121.580
+racePctWhite           -10.599 -53.452  -77.337 -112.853 0.831  38.155
+MalePctDivorce         456.392  61.217   71.164   39.020 0.017 566.671
+PctPersDenseHous       107.825  48.232   37.338    1.814 0.015  30.249
+HousVacant             123.416  59.192   36.824   15.982 0.001  20.289
+pctUrban                56.929  47.728   34.565    0.000 0.008   7.069
+racepctblack           109.062  77.215   34.330    0.000 0.017  31.861
+PctVacantBoarded        45.929  47.416   27.839    9.151 0.000   2.403
+PctWorkMom             -74.706 -44.280  -23.232    0.000 0.005  10.781
+PctHousOccup           -12.023 -24.547  -22.095    0.000 0.386   2.954
+MedOwnCostPctIncNoMtg  -40.639 -42.000  -13.975    0.000 0.002   2.600
+agePct12t29           -164.047 -48.460  -13.641    0.000 0.035  93.475
+PctForeignBorn         108.878  43.028   11.173    0.000 0.067  54.448
+PctEmplManu            -37.751 -27.634   -9.582    0.000 0.034   4.900
+     OLS    Ridge    LASSO LASSO1se 
+      99       99       18        7 
+      OLS     Ridge     LASSO  LASSO1se 
+7644.3506 2031.6865  716.5925  472.5816 
+Significant OLS coefficients: 25  VIF > 10: 68 
+
+	Shapiro-Wilk normality test
+
+data:  residuals(ols)
+W = 0.90418, p-value < 2.2e-16
+
+
+	studentized Breusch-Pagan test
+
+data:  ols
+BP = 421.92, df = 99, p-value < 2.2e-16
+
+
+	Spearman's rank correlation rho
+
+data:  fitted(ols) and abs(residuals(ols))
+S = 665449382, p-value < 2.2e-16
+alternative hypothesis: true rho is not equal to 0
+sample estimates:
+     rho 
+0.496394 
+
+Cook > 4/n: 132  Cook > 1: 1 NewYorkcity 
