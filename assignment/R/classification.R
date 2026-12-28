@@ -119,22 +119,17 @@ print(rbind(AllBuggy = metrics(c(TP = AP, FP = AN, FN = 0, TN = 0)),
             Random = metrics(c(TP = rho * AP, FP = rho * AN,
                                FN = (1 - rho) * AP, TN = (1 - rho) * AN))))
 
-pairs <- list(c("Random Forest", "Tree"), c("SVM", "Tree"), c("Random Forest", "SVM"))
-tests <- do.call(rbind, lapply(c("Precision", "Recall", "F1", "AUC", "phi"), function(metric)
-  do.call(rbind, lapply(pairs, function(p) {
-    z <- result$byFold
-    d <- z[z$model == p[1], metric] - z[z$model == p[2], metric]
-    data.frame(metric, A = p[1], B = p[2], t(correctedTest(d[is.finite(d)], K)))
-  }))))
-print(tests, digits = 3)
-write.csv(tests, "assignment/results/classification_tests.csv", row.names = FALSE)
-# Is F1 better than the one obtained by estimating all the classes buggy?
-allBuggy <- aggregate(actual ~ k + r, cv[cv$model == "Tree", ],
-                      function(a) 2 * sum(a == "buggy") / (length(a) + sum(a == "buggy")))
-for (m in names(learners)) {
-  z <- merge(result$byFold[result$byFold$model == m, ], allBuggy)
-  cat(m, "- all buggy, F1:", signif(correctedTest(z$F1 - z$actual, K), 3), "\n")
-}
+# In how many of the 10 repetitions is A better than B?
+pairs <- list(c("Random Forest", "Tree"), c("Random Forest", "SVM"), c("SVM", "Tree"))
+wins <- function(z, p, metric) sum(z[z$model == p[1], metric] > z[z$model == p[2], metric])
+for (p in pairs)
+  cat(p[1], "better than", p[2], ":", paste(c("Precision", "Recall", "F1", "AUC", "phi"),
+      sapply(c("Precision", "Recall", "F1", "AUC", "phi"), wins, z = result$byRepeat, p = p)),
+      "\n")
+cat("F1 above the all buggy classifier:", sapply(names(learners), function(m)
+  sum(result$byRepeat$F1[result$byRepeat$model == m] > 2 * AP / (n + AP))), "\n")
+# Smallest and largest AUC over the repetitions
+print(aggregate(AUC ~ model, result$byRepeat, range))
 
 for (m in names(learners)) {
   z <- unique(cv[cv$model == m, c("k", "r", "setting")])
@@ -162,10 +157,12 @@ finalTree <- rpart(y ~ ., data.frame(X, y = y), method = "class",
 print(finalTree)
 cat("Leaves:", sum(finalTree$frame$var == "<leaf>"), "\n")
 finalForest <- randomForest(X, y, mtry = best(tuned$`Random Forest`)$mtry,
-                            ntree = 2000, importance = TRUE)
+                            ntree = 2000)
 print(finalForest)
-importanceRF <- sort(importance(finalForest, type = 1, scale = FALSE)[, 1], decreasing = TRUE)
-print(round(100 * importanceRF, 2))
+# Total reduction of Gini's impurity obtained with each metric, as a percentage
+importanceRF <- sort(importance(finalForest)[, "MeanDecreaseGini"], decreasing = TRUE)
+importanceRF <- 100 * importanceRF / sum(importanceRF)
+print(round(importanceRF, 1))
 g <- best(tuned$SVM)
 finalSVM <- svm(X, y, kernel = as.character(g$kernel), cost = g$cost, gamma = g$gamma)
 print(summary(finalSVM))
@@ -226,8 +223,8 @@ invisible(dev.off())
 
 openFigure("cls_importance", width = 5.5, height = 3.8)
 par(mar = c(4, 5, 1, 1))
-barplot(rev(100 * importanceRF), horiz = TRUE, col = blue, border = NA, cex.names = 0.8,
-        xlab = "Mean decrease in accuracy (percentage points)")
+barplot(rev(importanceRF), horiz = TRUE, col = blue, border = NA, cex.names = 0.8,
+        xlab = "Reduction of Gini's impurity (% of the total)")
 invisible(dev.off())
 
 openFigure("cls_svm", width = 5.2, height = 3.4)

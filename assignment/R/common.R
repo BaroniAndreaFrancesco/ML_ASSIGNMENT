@@ -11,16 +11,6 @@ stratifiedFolds <- function(y, k) {
   fold
 }
 
-# Corrected resampled t-test (Nadeau and Bengio, 2003) on the differences d
-# between two models over all the outer folds of a repeated k-fold
-# cross-validation. The training sets overlap, so the variance of the mean
-# difference is inflated by (1/J + nTest/nTrain), with nTest/nTrain = 1/(k-1)
-correctedTest <- function(d, k) {
-  J <- length(d)
-  t <- mean(d) / sqrt((1 / J + 1 / (k - 1)) * var(d))
-  c(difference = mean(d), t = t, p = 2 * pt(-abs(t), df = J - 1))
-}
-
 # Parallel execution relies on forking, which is not available on Windows
 cores <- if (.Platform$OS.type == "windows") 1 else parallel::detectCores()
 
