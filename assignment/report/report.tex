@@ -37,8 +37,6 @@ Many of these characteristics measure nearly the same thing (e.g., median income
 \end{enumerate}
 
 \subsection{Theoretical concepts}
-The concepts and the notation are those of the slides of the course~\cite{morasca}.
-
 \paragraph{Ordinary Least Squares.} The actual value of the target is modelled as $Y(\mathbf{x})=\boldsymbol\omega\cdot\mathbf{x}+\beta+\epsilon(\mathbf{x})$, where the residuals are independent and normally distributed with zero mean and constant variance $\sigma^2_e$. OLS computes the estimates $\mathbf{w}$ and $b$ of $\boldsymbol\omega$ and $\beta$ that minimize
 \[ L_{OLS}(\boldsymbol\omega,\beta)=\sum_{i\in 1..n}(y_i-\boldsymbol\omega\cdot\mathbf{x}_i-\beta)^2 . \]
 If errors have zero mean, have the same variance and are uncorrelated, OLS is the best linear unbiased estimator (Gauss--Markov theorem). Being unbiased is not enough to predict well, because the expected squared error on new data is the sum of three components:
@@ -184,8 +182,6 @@ The term ``class'' has two meanings here, so ``Java class'' is used for the inst
 \end{enumerate}
 
 \subsection{Theoretical concepts}
-The concepts and the notation are those of the slides of the course~\cite{morasca}.
-
 \paragraph{Classification tree.} A tree partitions the training set recursively. At each node, the algorithm chooses the feature and the cut-off point that produce the purest subsets. The R function \code{rpart} measures impurity with Gini's index $G(p)=1-\sum_r p_r^2$ and maximizes its reduction, i.e., the difference between the impurity of the node and the weighted impurity of its children. Each leaf estimates the probability of being buggy as the proportion of buggy training instances in it. A tree that is too deep overfits, so its growth is limited by two hyperparameters: \code{cp}, the minimum relative improvement required to split a node, and \code{minbucket}, the minimum number of instances in a leaf (\code{rpart} then requires at least three times as many instances to split a node). Trees are easy to interpret but unstable: small changes in the data may produce a very different tree.
 
 \paragraph{Random Forest.} It is a bagging method: many trees are trained on bootstrap samples of the training set and an instance is classified by majority vote. Averaging many low-bias, high-variance learners reduces the variance, provided that their errors are not too correlated. For this reason, only \code{mtry} randomly chosen features are considered at each node, which makes the trees more independent of each other. On average, each sample leaves out about 37\% of the instances ($e^{-1}$), called out-of-bag, which can be used to estimate the error. The importance of a feature can be measured by the total reduction of Gini's impurity obtained in all the splits that use it.
@@ -212,7 +208,7 @@ Metric & Meaning & min & median & mean & max & $\rho_S$\\\midrule
 \end{tabular}\end{table}
 \begin{figure}[t]\centering\includegraphics[width=.95\textwidth]{cls_target}
 \caption{Number of bugs per Java class, and distribution of \code{rfc} and \code{loc} in clean and buggy Java classes.}\label{fig:clstarget}\end{figure}
-\begin{figure}[t]\centering\includegraphics[width=.6\textwidth]{cls_correlation}
+\begin{figure}[t]\centering\includegraphics[width=.7\textwidth]{cls_correlation}
 \caption{Spearman's correlation between the 20 metrics, ordered so that similar metrics are close.}\label{fig:corr}\end{figure}
 
 \paragraph{Validation.} With only 340 instances, a single test set would give very unreliable estimates. Nested cross-validation was used as in Section~\ref{par:validation}: the outer one has 10 stratified folds, repeated 10 times (100 test sets), and the inner one has 5 folds. In each outer training set, the hyperparameters with the largest mean Area Under the ROC Curve (AUC) are chosen among those in Table~\ref{tab:grid}. AUC was preferred because it does not depend on a classification threshold.

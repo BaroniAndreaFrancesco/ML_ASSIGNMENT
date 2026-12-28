@@ -179,19 +179,22 @@ for (v in c("rfc", "loc"))
           ylab = paste(v, "+ 1 (log scale)"), main = v, outpch = 16, outcex = 0.5)
 invisible(dev.off())
 
-openFigure("cls_correlation", width = 5.2, height = 4.6)
+openFigure("cls_correlation", width = 6, height = 5)
 o <- hclust(as.dist(1 - abs(cor(X, method = "spearman"))))$order
 r <- cor(X, method = "spearman")[o, o]
-par(mar = c(4, 4, 1, 5), bty = "n")
+par(mar = c(4, 4, 0.5, 5), xpd = NA)
 ramp <- colorRampPalette(c("#dc3c3d", "#efefef", "#1757ac"))(41)
-image(1:20, 1:20, r[, 20:1], zlim = c(-1, 1), col = ramp, axes = FALSE, xlab = "", ylab = "")
-axis(1, 1:20, colnames(r), las = 2, tick = FALSE, line = -0.7, cex.axis = 0.8)
-axis(2, 20:1, colnames(r), tick = FALSE, line = -0.7, cex.axis = 0.8)
-par(xpd = NA)
-rect(21.5, seq(5, 15, length.out = 42)[-42], 22.3, seq(5, 15, length.out = 42)[-1],
-     col = ramp, border = NA)
-text(22.5, c(5, 10, 15), c("-1", "0", "+1"), adj = 0, cex = 0.8)
-text(21.5, 16.2, "Spearman", adj = 0, cex = 0.8)
+plot.new(); plot.window(c(0.5, 20.5), c(0.5, 20.5), asp = 1, xaxs = "i", yaxs = "i")
+i <- as.vector(row(r)); j <- as.vector(col(r))   # row i is drawn at height 21 - i
+rect(j - 0.5, 20.5 - i, j + 0.5, 21.5 - i, col = ramp[round(20 * (r + 1)) + 1],
+     border = "white", lwd = 0.8)
+text(0.2, 20:1, rownames(r), adj = c(1, 0.5), cex = 0.85)
+text(1:20, 0.2, colnames(r), adj = c(1, 0.5), srt = 90, cex = 0.85)
+z <- seq(5.5, 15.5, length.out = 42)             # colour scale
+rect(21.7, z[-42], 22.5, z[-1], col = ramp, border = ramp)
+text(22.9, c(5.5, 8, 10.5, 13, 15.5), c("-1", "-0.5", "0", "+0.5", "+1"), adj = c(0, 0.5),
+     cex = 0.85)
+text(21.7, 16.6, "Spearman", adj = c(0, 0.5), cex = 0.85)
 invisible(dev.off())
 
 # ROC curves: vertical average of the curves of the 100 outer test sets
