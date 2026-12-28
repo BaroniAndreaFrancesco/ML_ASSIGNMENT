@@ -20,6 +20,6 @@ ink <- "#0b0b0b"; grey <- "#8a8984"; light <- "#e1e0d9"
 openFigure <- function(name, width = 7, height = 3.2, ...) {
   pdf(file.path("assignment/figures", paste0(name, ".pdf")), width, height,
       pointsize = 10)
-  par(mar = c(4, 4, 2, 1), mgp = c(2.4, 0.7, 0), las = 1, bty = "l",
+  par(mar = c(4.2, 4.8, 2, 1), mgp = c(3, 0.7, 0), las = 1, bty = "l",
       col.axis = "#52514e", fg = grey, col = ink, cex.main = 1, font.main = 1, ...)
 }

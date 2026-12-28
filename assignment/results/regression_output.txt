@@ -27,10 +27,24 @@ LASSO better than Ridge for RMSE in 23 test sets
 LASSO better than Ridge for MAE in 27 test sets
 OLS better than Constant for RMSE in 50 test sets
 OLS better than Constant for MAE in 50 test sets
+  0%  25%  50%  75% 100% 
+ 9.0 10.0 17.5 33.0 63.0 
+
+     MalePctDivorce         PctKids2Par PctKidsBornNeverMar    PctPersDenseHous 
+                 50                  50                  50                  50 
+   PctVacantBoarded          PctWorkMom            pctUrban        PctHousOccup 
+                 50                  50                  50                  49 
+         HousVacant        racePctWhite         PctEmplManu      PctForeignBorn 
+                 48                  48                  34                  31 
+At most 18 features in 31 training sets; mean LASSO - OLS:
+     RMSE       MAE 
+ 3.700681 -2.969531 
       OLS     Ridge     LASSO 
 0.6743363 0.6623687 0.6396414 
    ridge    lasso 
 32.80920 14.87857 
+  0%  25%  50%  75% 100% 
+  10   18   21   49   65 
                            OLS   Ridge    LASSO OLS.p
 PctKidsBornNeverMar    127.598 119.130  168.315 0.000
 PctKids2Par           -196.660 -72.838 -123.489 0.027

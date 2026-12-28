@@ -134,3 +134,6 @@ Levels:
 
 
 Training F1: tree 0.8894118 forest 1 SVM 0.8636364 
+Area under the average ROC curve, Tree : 0.699 
+Area under the average ROC curve, Random Forest : 0.799 
+Area under the average ROC curve, SVM : 0.755 
