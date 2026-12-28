@@ -208,7 +208,7 @@ Metric & Meaning & min & median & mean & max & $\rho_S$\\\midrule
 \end{tabular}\end{table}
 \begin{figure}[t]\centering\includegraphics[width=.95\textwidth]{cls_target}
 \caption{Number of bugs per Java class, and distribution of \code{rfc} and \code{loc} in clean and buggy Java classes.}\label{fig:clstarget}\end{figure}
-\begin{figure}[t]\centering\includegraphics[width=.6\textwidth]{cls_correlation}
+\begin{figure}[t]\centering\includegraphics[width=.7\textwidth]{cls_correlation}
 \caption{Spearman's correlation between the 20 metrics, ordered so that similar metrics are close.}\label{fig:corr}\end{figure}
 
 \paragraph{Validation.} With only 340 instances, a single test set would give very unreliable estimates. Nested cross-validation was used as in Section~\ref{par:validation}: the outer one has 10 stratified folds, repeated 10 times (100 test sets), and the inner one has 5 folds. In each outer training set, the hyperparameters with the largest mean Area Under the ROC Curve (AUC) are chosen among those in Table~\ref{tab:grid}. AUC was preferred because it does not depend on a classification threshold.
